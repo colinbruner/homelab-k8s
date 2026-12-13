@@ -20,7 +20,7 @@ The ArgoCD Helm chart is installed by bootstrap. The ApplicationSets that drive 
 - **RBAC policies** — `resources/argocd-rbac.yaml`
 - **HTTPRoute** — `resources/argocd-httproute.yaml` (routes `argocd.colinbruner.com` via the shared Gateway)
 - **Pocket ID OAuth** — `resources/argocd-pocket-id-oauth.yaml` (OnePasswordItem for OAuth credentials)
-- **GitHub repo credentials** — `resources/argocd-github-auth.yaml` (OnePasswordItem, labeled `argocd.argoproj.io/secret-type: repository`, grants ArgoCD access to the private `Bruner-Family/quant-platform` repo used by `bootstrap/root/qp-appset.yaml`)
+- **GitHub repo credentials** — `resources/argocd-github-auth.yaml` (OnePasswordItem, labeled `argocd.argoproj.io/secret-type: repo-creds`, a credential template that covers every repo whose URL starts with the item's `url` field, including the private `Bruner-Family/quant-platform` repo used by `bootstrap/root/qp-appset.yaml`)
 
 ## ApplicationSets
 
