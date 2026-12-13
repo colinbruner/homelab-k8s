@@ -5,3 +5,4 @@ resources:
 - platform-appset.yaml
 - apps-appset.yaml
 - qp-appset.yaml
+- icloud-mail-mcp-app.yaml
