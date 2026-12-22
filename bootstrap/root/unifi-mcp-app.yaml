@@ -1,4 +1,4 @@
-# UniFi Network MCP server (read-only). Manifests live in the private
+# UniFi Network MCP server (read-only). Manifests live in the public
 # Bruner-Family/unifi-mcp repo under deploy/k8s; this file mirrors its
 # deploy/argocd/application.yaml. The namespace is declared in that repo's
 # kustomization, so the destination leaves it unset (as qp-appset.yaml does).
