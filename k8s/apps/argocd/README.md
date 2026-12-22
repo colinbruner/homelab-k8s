@@ -31,6 +31,7 @@ The ApplicationSets are defined in `bootstrap/root/`, not in this directory:
 - **`bootstrap/root/cronhealth-app.yaml`** — the cronhealth Application.
 - **`bootstrap/root/qp-appset.yaml`** — a static list generator producing `quant-platform-dev`, sourced from the private `Bruner-Family/quant-platform` repo.
 - **`bootstrap/root/icloud-mail-mcp-app.yaml`** — the `icloud-mail-mcp` Application, sourced from `deploy/k8s` in the private `Bruner-Family/icloud-mail-mcp` repo. It needs repo credentials that cover that repo (see `argocd-github-repo-creds` above).
+- **`bootstrap/root/unifi-mcp-app.yaml`** — the `unifi-mcp` Application, sourced from `deploy/k8s` in the private `Bruner-Family/unifi-mcp` repo. Same repo-credential requirement.
 
 **Behaviour:**
 - Any new directory added under `k8s/apps/` or `k8s/platform/` is automatically picked up as a new Application.
