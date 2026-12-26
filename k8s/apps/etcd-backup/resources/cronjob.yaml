@@ -1,0 +1,109 @@
+# Takes an etcd snapshot every 6 hours and keeps 14 days on the UNAS.
+# The pod runs on a control-plane node and talks to the Talos API on that
+# node's own IP, so it works as long as any schedulable control plane is up.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-snapshot
+spec:
+  schedule: "17 */6 * * *"
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # The talosctl image is just /talosctl (no shell), so it writes a
+            # fixed file name and the next container renames and prunes.
+            - name: snapshot
+              image: ghcr.io/siderolabs/talosctl:v1.13.5@sha256:260889d79299fc935eb80cc56ef04d8b609d31674b882dfdbc204374ee6a90e4
+              env:
+                - name: NODE_IP
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: status.hostIP
+              args:
+                - --talosconfig=/var/run/secrets/talos.dev/config
+                - --endpoints=$(NODE_IP)
+                - --nodes=$(NODE_IP)
+                - etcd
+                - snapshot
+                - /work/etcd.snapshot
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: talos-secrets
+                  mountPath: /var/run/secrets/talos.dev
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: store
+              image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+              command:
+                - /bin/sh
+                - -euc
+                - |
+                  test -s /work/etcd.snapshot
+                  name="etcd-$(date -u +%Y%m%dT%H%M%SZ).snapshot"
+                  cp /work/etcd.snapshot "/backup/.${name}.tmp"
+                  mv "/backup/.${name}.tmp" "/backup/${name}"
+                  # keep 14 days (only prune once the new snapshot is safely written)
+                  find /backup -maxdepth 1 -name 'etcd-*.snapshot' -mtime +14 -print -delete
+                  ls -l /backup | tail -n 5
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: snapshots
+                  mountPath: /backup
+          volumes:
+            - name: talos-secrets
+              secret:
+                secretName: etcd-backup
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: snapshots
+              persistentVolumeClaim:
+                claimName: etcd-snapshots

@@ -1,6 +1,28 @@
 driver:
   name: "nfs.csi.k8s.io"
 
+# Two controller replicas (the sidecars use leader election) so provisioning
+# survives a node drain. The controller uses hostNetwork, so two replicas on
+# one node would clash on ports: the anti-affinity has to be required.
+# Chart quirk: controller.affinity is only rendered when it contains
+# "nodeSelectorTerms", hence the no-op linux nodeAffinity.
+controller:
+  replicas: 2
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/os
+                operator: In
+                values: ["linux"]
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app: csi-nfs-controller
+
 storageClass:
   create: true
   name: nfs-csi

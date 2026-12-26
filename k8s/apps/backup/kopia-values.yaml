@@ -25,3 +25,18 @@ sources:
       monthly: 12
       annual: 2
     chronos: true
+
+  # etcd snapshots written by k8s/apps/etcd-backup (every 6h, 14 days on the
+  # UNAS). Kopia keeps a daily off-site copy in GCS.
+  - name: etcd
+    repository: primary
+    mountPath: /Volumes/etcd
+    nfsPath: /var/nfs/shared/k8s/namespaces/etcd-backup/etcd-snapshots
+    schedule: "45 4 * * *"
+    retention:
+      latest: 3
+      daily: 14
+      weekly: 8
+      monthly: 6
+    chronos: false
+    capacity: 10Gi

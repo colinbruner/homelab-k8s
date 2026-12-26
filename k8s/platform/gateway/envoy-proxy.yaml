@@ -12,3 +12,19 @@ spec:
         # This gives a stable DNS name for cluster-internal consumers like cloudflared:
         #   https://envoy-proxy.envoy-gateway.svc.cluster.local:443
         name: envoy-proxy
+      # Two data-plane replicas on different nodes: every LAN and tunnel
+      # request goes through this Deployment.
+      envoyDeployment:
+        replicas: 2
+        pod:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector:
+                      matchLabels:
+                        gateway.envoyproxy.io/owning-gateway-name: shared-gateway
+      envoyPDB:
+        minAvailable: 1
