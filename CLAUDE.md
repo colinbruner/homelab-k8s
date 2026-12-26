@@ -98,7 +98,7 @@ Both use `automated.prune: true`, `selfHeal: true`, and `syncOptions: [CreateNam
 - **`backup/`** — Kopia backup server: single hardened server per repository, multi-source (uses `packages/helm/kopia`)
 - **`backup-documents/`** — Legacy Kopia deployment (frozen `packages/helm/kopia-legacy`; delete after cutover — see `docs/kopia-cutover-runbook.md`)
 - **`beszel/`** — Beszel monitoring agent (`dashboard.colinbruner.com`)
-- **`cloudflared/`** — Cloudflare Tunnel connector (routes public traffic to Envoy Gateway)
+- **`cloudflared/`** — Cloudflare Tunnel connector (runs the connector; routes are in homelab-automation Terraform)
 - **`sftp/`** — SFTP server
 
 ### Local Helm Charts (`packages/helm/`)
@@ -116,7 +116,9 @@ The cluster uses **Envoy Gateway** with the Kubernetes Gateway API. A single sha
 
 ### Cloudflare Tunnel (Public Access)
 
-Traffic flows: `Internet -> Cloudflare Edge -> Tunnel -> cloudflared pod -> Envoy Gateway -> App`
+Traffic flows: `Internet -> Cloudflare Edge (Access login) -> Tunnel -> cloudflared pod -> Envoy Gateway -> App`
+
+The tunnel is remotely managed. Routes live in homelab-automation, not here; `dashboard` and `pve` skip the Gateway.
 
 - **cloudflared deployment**: `k8s/apps/cloudflared/` (ArgoCD-managed)
 - **DNS**: Public hostnames (`<name>.colinbruner.com`) are CNAME records pointing to the tunnel; internal hostnames (`<name>-internal.colinbruner.com`) are A records pointing to MetalLB IPs
@@ -130,7 +132,7 @@ To expose `foo.colinbruner.com` in namespace `foo`:
 3. **Kustomization** — add cert to `k8s/platform/gateway/kustomization.yaml`
 4. **HTTPRoute** — add `httproute.yaml` to `k8s/apps/foo/` with both hostnames
 5. **Internal DNS** — add a `foo-internal` A record (MetalLB Gateway IP) via the Terraform Cloudflare config and apply
-6. **Public DNS** — run `cloudflared tunnel route dns homelab foo.colinbruner.com`
+6. **Tunnel route, public DNS, Access** — in homelab-automation `terraform/clouds/cloudflare/zero-trust/`, add an `ingress_rule` to `tunnel.tf` and the record, Access application and policy to `access.tf`
 7. **Push to git** — ArgoCD syncs everything automatically
 
 ### DNS Management (Cloudflare)
@@ -139,8 +141,8 @@ To expose `foo.colinbruner.com` in namespace `foo`:
 `<name>-internal.colinbruner.com` A records point at the MetalLB Gateway IP.
 Managed via Terraform (outside this repo; not GitOps) — apply with the Terraform Cloudflare workflow.
 
-**Public CNAME records** (Cloudflare-managed):
-Created via `cloudflared tunnel route dns` CLI. Tunnel CNAME records are outside GitOps.
+**Public CNAME records** (Terraform-managed):
+Managed with the tunnel's routes and Access apps in homelab-automation (`terraform/clouds/cloudflare/zero-trust/`).
 
 IP pool: `192.168.10.240-245` (MetalLB):
 - `.240-242` — Shared Envoy Gateway (all HTTPS services, internal pool)

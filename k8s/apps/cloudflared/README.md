@@ -4,13 +4,18 @@
 
 Routes public internet traffic into the cluster through a Cloudflare Tunnel, eliminating the
 need for any open inbound ports on the home network. Public hostnames resolve to a tunnel
-CNAME; `cloudflared` connects outbound to Cloudflare and forwards matched traffic to the
-shared Envoy Gateway (or, for Proxmox, directly to the PVE nodes).
+CNAME; `cloudflared` connects outbound to Cloudflare and forwards each hostname to the origin
+set for it in Terraform.
+
+The tunnel is **remotely managed**: its routes, DNS records and Access apps live in
+[homelab-automation](https://github.com/colinbruner/homelab-automation) under
+`terraform/clouds/cloudflare/zero-trust/`. This directory only runs the connector.
 
 ## Dependencies
 
-- **gateway** — the shared Envoy Gateway that cloudflared forwards `*.colinbruner.com` to.
-- **1password** — operator must be running to provision the `cloudflared-tunnel` secret
+- **gateway** — the shared Envoy Gateway that serves Argo CD and Semaphore.
+- **homelab-automation** — Terraform for the tunnel, its routes, DNS and Cloudflare Access.
+- **1password** — operator must be running to provision the `1password-cloudflared-tunnel` secret
   (`vaults/lab/items/cloudflared-tunnel`), injected as `TUNNEL_TOKEN`.
 - **cert-manager** — issues the TLS certificates the Gateway terminates.
 
@@ -20,20 +25,30 @@ shared Envoy Gateway (or, for Proxmox, directly to the PVE nodes).
 Internet
     |
     v
-Cloudflare Edge (TLS termination, DDoS, WAF, bot protection)
+Cloudflare Edge (TLS termination, DDoS, WAF, bot protection, Access login)
     |  (Cloudflare Tunnel — encrypted QUIC/HTTP2)
     v
 cloudflared pods (k8s, 2 replicas)
     |
-    +-- pve.colinbruner.com  --> Proxmox VE nodes (192.168.10.11-13:8006), bypasses Gateway
+    +-- argocd, semaphore  --> Envoy Gateway --> HTTPRoute --> app Service --> pod
     |
-    +-- *.colinbruner.com    --> Envoy Gateway (shared-gateway :443, noTLSVerify)
-                                     |
-                                     +-- HTTPRoute (hostname match) --> app Service --> pod
+    +-- dashboard          --> load balancers --> Beszel hub (outside the cluster)
+    |
+    +-- pve                --> Proxmox VE (outside the cluster)
+    |
+    +-- anything else      --> 404
 ```
 
-Routing is defined in `resources/configmap.yaml`. Only hostnames that have a Cloudflare DNS
-CNAME pointing at the tunnel actually reach `cloudflared` — that CNAME is the access control.
+Routes are defined in `terraform/clouds/cloudflare/zero-trust/tunnel.tf` in homelab-automation,
+one rule per hostname. There is no wildcard: a hostname without a rule gets a 404, even if its
+DNS record points at the tunnel. Cloudflare Access requires a Pocket ID login on each hostname.
+
+`resources/configmap.yaml` holds only the connector's own settings (metrics address, no
+auto-update, IPv4 to the edge). cloudflared takes the tunnel from `TUNNEL_TOKEN` and its routes
+from Cloudflare, so a `tunnel:` or `ingress:` block in that file would be ignored.
+
+The ConfigMap name has no content hash, so editing it doesn't restart the pods. New settings
+apply at the next restart: `kubectl rollout restart -n cloudflared deploy/cloudflared`.
 
 See [docs/ingress-traffic-flow.md](../../../docs/ingress-traffic-flow.md) for the full
 public + internal flow, including the LAN path that bypasses Cloudflare.
@@ -43,6 +58,7 @@ public + internal flow, including the LAN path that bypasses Cloudflare.
 ```
 User --> argocd.colinbruner.com
      --> Cloudflare Edge (CNAME to <TUNNEL_ID>.cfargotunnel.com)
+     --> Cloudflare Access (Pocket ID login)
      --> Tunnel (encrypted)
      --> cloudflared pod
      --> Envoy Gateway (HTTPS, noTLSVerify)
@@ -65,43 +81,24 @@ User --> argocd-internal.colinbruner.com
 | **Public** (tunnel) | `<name>.colinbruner.com`          | CNAME       | `<TUNNEL_ID>.cfargotunnel.com` |
 | **Internal** (LAN)  | `<name>-internal.colinbruner.com` | A           | `192.168.10.240-242`           |
 
-Public CNAME records are created via the Cloudflare dashboard or `cloudflared tunnel route
-dns`. Internal A records are managed via Terraform (Cloudflare, outside this repo).
+Both kinds of record are managed by Terraform in homelab-automation: public CNAMEs in
+`terraform/clouds/cloudflare/zero-trust/access.tf`, internal A records in
+`terraform/clouds/cloudflare/zone/colinbruner.com/dns-records.yaml`.
 
-## Manual setup (Cloudflare dashboard)
+## Tunnel setup
 
-### 1. Create a Cloudflare Tunnel
+Terraform creates the tunnel. The connector only needs its token:
 
-1. Log in to the [Cloudflare Zero Trust Dashboard](https://one.dash.cloudflare.com/).
-2. Navigate to **Networks > Tunnels** and **Create a tunnel** (connector type **Cloudflared**).
-3. Name it (e.g. `homelab`) and save the credentials. You'll get a **tunnel token**.
-4. **Do not configure public hostnames in the dashboard** — routing is managed by the local
-   config file in `resources/configmap.yaml`.
+1. Apply `terraform/clouds/cloudflare/zero-trust` in homelab-automation. It creates the
+   `homelab` tunnel, its routes, the DNS records and the Access apps.
+2. Store the `homelab_tunnel_token` output in the `token` field of the 1Password item
+   `vaults/lab/items/cloudflared-tunnel`. The OnePasswordItem CRD turns it into the Secret that
+   is injected as `TUNNEL_TOKEN` (token-based auth — no credentials file needed).
+3. If Terraform ever recreates the tunnel, update the item and restart the pods, because the old
+   token stops working.
 
-### 2. Store the tunnel token in 1Password
-
-Create a 1Password item at `vaults/lab/items/cloudflared-tunnel` with a `token` field set to
-the tunnel token. The OnePasswordItem CRD creates a Kubernetes Secret whose `token` is
-injected as `TUNNEL_TOKEN` (token-based auth — no credentials file needed).
-
-### 3. Set the tunnel ID in the ConfigMap
-
-Edit `resources/configmap.yaml` and set the `tunnel:` field to your tunnel UUID.
-
-### 4. Create DNS CNAME records
-
-Because we use a locally-managed config file (not the dashboard), CNAME records are not
-created automatically:
-
-```bash
-cloudflared tunnel login   # one-time, downloads ~/.cloudflared/cert.pem
-cloudflared tunnel route dns homelab argocd.colinbruner.com
-cloudflared tunnel route dns homelab dashboard.colinbruner.com
-cloudflared tunnel route dns homelab pve.colinbruner.com
-```
-
-Each command creates `<hostname> -> <TUNNEL_ID>.cfargotunnel.com`. A hostname cannot have
-both an A and a CNAME record, so make sure any old A record for the public name is removed.
+Don't edit routes in the Cloudflare dashboard or with `cloudflared tunnel route dns`: the next
+Terraform apply would undo a dashboard change, and a DNS record alone only reaches the 404 rule.
 
 ## Exposing a new public service
 
@@ -114,8 +111,10 @@ To expose `foo.colinbruner.com` (namespace `foo`):
 4. **HTTPRoute** — add `httproute.yaml` in `k8s/apps/foo/` with both hostnames.
 5. **Internal DNS** — add a `foo-internal` A record (MetalLB Gateway IP) via the Terraform
    Cloudflare config and apply it.
-6. **Public DNS** — `cloudflared tunnel route dns homelab foo.colinbruner.com`.
-7. **Push to git** — ArgoCD syncs everything automatically.
+6. **Tunnel route, public DNS and Access** — in homelab-automation, under
+   `terraform/clouds/cloudflare/zero-trust/`, add an `ingress_rule` to `tunnel.tf` (above the
+   catch-all) and a `cloudflare_record`, Access application and Access policy to `access.tf`.
+7. **Merge both** — ArgoCD syncs this repo, and GitHub Actions applies the Terraform.
 
 ## Security notes
 
@@ -123,10 +122,9 @@ To expose `foo.colinbruner.com` (namespace `foo`):
 - **Internal separation**: LAN clients use `*-internal.colinbruner.com` A records pointing at
   MetalLB IPs, bypassing Cloudflare entirely.
 - **Edge protections**: Cloudflare provides TLS termination, WAF, DDoS, and bot management.
-- **Pod-to-Gateway**: cloudflared connects to Envoy over HTTPS with `noTLSVerify`; the
-  Gateway re-terminates TLS with the Let's Encrypt cert.
-- **Authentication is per-app**: ArgoCD uses its own RBAC. There is currently no centralized
-  forward-auth (ext_authz) layer at the Gateway.
+- **Login at the edge**: Cloudflare Access requires Pocket ID on every public hostname. It does
+  not cover the LAN path, where authentication is per-app (ArgoCD uses its own RBAC). There is
+  no centralized forward-auth (ext_authz) layer at the Gateway.
 
 ## Troubleshooting
 
@@ -139,7 +137,7 @@ kubectl logs -n cloudflared -l app=cloudflared --tail=50
 kubectl port-forward -n cloudflared deploy/cloudflared 2000:2000
 curl http://localhost:2000/metrics
 
-# Verify the Envoy proxy service name cloudflared targets
+# Envoy proxy service and its LAN IPs
 kubectl get svc -n envoy-gateway-system
 
 # DNS checks
@@ -158,6 +156,6 @@ kubectl describe certificate argocd-tls -n gateway
 
 ## Secrets
 
-| Secret               | Key     | Source                                                  |
-| -------------------- | ------- | ------------------------------------------------------- |
-| `cloudflared-tunnel` | `token` | OnePasswordItem (`vaults/lab/items/cloudflared-tunnel`) |
+| Secret                         | Key     | Source                                                  |
+| ------------------------------ | ------- | ------------------------------------------------------- |
+| `1password-cloudflared-tunnel` | `token` | OnePasswordItem (`vaults/lab/items/cloudflared-tunnel`) |

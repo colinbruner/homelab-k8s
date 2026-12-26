@@ -151,7 +151,7 @@ To expose `foo.colinbruner.com` in namespace `foo`:
 3. **Kustomization** -- add the cert file to `k8s/platform/gateway/kustomization.yaml`
 4. **HTTPRoute** -- add `httproute.yaml` in `k8s/apps/foo/` with both hostnames
 5. **Internal DNS** -- add a `foo-internal` A record (pointing at the MetalLB Gateway IP) to the Terraform Cloudflare config and apply it
-6. **Public DNS** -- run `cloudflared tunnel route dns homelab foo.colinbruner.com`
+6. **Tunnel route, public DNS, Access** -- in homelab-automation `terraform/clouds/cloudflare/zero-trust/`, add an `ingress_rule` to `tunnel.tf` and the record, Access application and policy to `access.tf`
 7. **Push to git** -- ArgoCD syncs everything automatically
 
 ### Add a backup target
@@ -186,10 +186,10 @@ Two types of DNS records:
 - `<name>-internal.colinbruner.com` points at the MetalLB Gateway IP (`192.168.10.240-242`)
 - Managed via Terraform (outside this repo; not GitOps) — apply changes with the Terraform Cloudflare workflow
 
-**Public CNAME records** (Cloudflare-managed):
+**Public CNAME records** (Terraform-managed):
 - Point `<name>.colinbruner.com` to `<TUNNEL_ID>.cfargotunnel.com`
-- Created via `cloudflared tunnel route dns` CLI or the Cloudflare dashboard
-- Tunnel CNAME records are outside GitOps
+- Managed with the tunnel's routes and Access apps in homelab-automation (`terraform/clouds/cloudflare/zero-trust/`)
+- A record alone isn't enough: a hostname without a tunnel route gets a 404
 
 IP pool: `192.168.10.240-245` (MetalLB):
 - `.240-242` -- Shared Envoy Gateway (all HTTPS services, internal pool)
