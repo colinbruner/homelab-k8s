@@ -2,16 +2,18 @@
 
 ## Purpose
 
-Lightweight server monitoring for the cluster. The Beszel hub provides a dashboard at `dashboard.colinbruner.com` and agents run on every node to collect system metrics.
+Lightweight server monitoring for the cluster. The Beszel hub provides a dashboard at `dashboard.colinbruner.com`, and agents run on every node to collect system metrics.
 
 ## How it works
 
 This component deploys two pieces:
 
-- **Hub** -- an external Beszel hub running outside the cluster (at `192.168.1.4` / `192.168.10.4`), exposed to the cluster via a headless Service + manual Endpoints on port 443. A `BackendTLSPolicy` enables TLS verification against the hub. An `HTTPRoute` routes `dashboard.colinbruner.com` and `dashboard-internal.colinbruner.com` through the shared Gateway to the hub.
-- **Agent DaemonSet** -- `henrygd/beszel-agent:latest` runs on every node (including control-plane nodes via tolerations). Agents use `hostNetwork`, `hostPID`, and mount `/proc`, `/sys`, `/etc/os-release`, and the containerd socket to collect system metrics. Each agent listens on host port 45876 and authenticates with a shared public key from the `beszel-agent-key` secret.
+- **Hub** -- runs outside the cluster as an app on the TrueNAS server (`192.168.10.50:30333`). That machine is old desktop hardware and, for now, mostly serves as a local, on-site backup of the UniFi NAS. The cluster reaches it through the load balancer addresses in `resources/hub-service.yaml` (a Service + manual Endpoints on port 443), not directly. A `BackendTLSPolicy` enables TLS verification against the load balancers. An `HTTPRoute` routes `dashboard.colinbruner.com` and `dashboard-internal.colinbruner.com` through the shared Gateway to the load balancers.
+- **Agent DaemonSet** -- `henrygd/beszel-agent` (pinned by version and digest) runs on every node (including control-plane nodes via tolerations). Agents use `hostNetwork`, `hostPID`, and mount `/proc`, `/sys`, `/etc/os-release`, and the containerd socket to collect system metrics. Each agent listens on host port 45876 and authenticates with a shared public key from the `beszel-agent-key` secret.
 
 The namespace uses `privileged` pod security policy to allow the agent's host access.
+
+When you upgrade the hub on TrueNAS, bump the agent's version and digest in `resources/agent-daemonset.yaml` to match.
 
 ## Dependencies
 

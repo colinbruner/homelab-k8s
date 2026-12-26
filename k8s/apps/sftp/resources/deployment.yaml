@@ -16,8 +16,10 @@ spec:
     spec:
       containers:
       - name: sftp
-        image: despitehowever/sftp:latest
-        imagePullPolicy: Always # NOTE: need this for, lazy image tagging
+        # Docker Hub only has a "latest" tag for this image, so the digest is the
+        # pin (pushed 2026-02-21). Update the digest after pushing a new build.
+        image: despitehowever/sftp@sha256:7f6c975469a59047e50251f7ae7f68622f06beb03439bc011db3a76c907837ed
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 22
         resources:
