@@ -6,7 +6,7 @@ Provides an SFTP server for receiving scanned documents from a network scanner. 
 
 ## How it works
 
-A single-replica Deployment runs the custom `despitehowever/sftp:latest` image (built from `build/sftp/`). The container mounts the `unas-scans-rw` static NFS PV at `/home/scanner/in` and the SSH host key from a 1Password-managed secret at `/var/sftp-key`.
+A single-replica Deployment runs the custom `despitehowever/sftp` image (built from `build/sftp/` in homelab-automation, pinned by digest). The container mounts the `unas-scans-rw` static NFS PV at `/home/scanner/in` and the SSH host key from a 1Password-managed secret at `/var/sftp-key`.
 
 The Service is type `LoadBalancer` (port 22), so MetalLB assigns it a dedicated IP. The scanner connects directly to this IP over the LAN.
 

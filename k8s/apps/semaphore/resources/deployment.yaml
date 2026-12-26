@@ -31,7 +31,7 @@ spec:
       # (this pod), even in Connect mode, and shell out to the op CLI. The
       # official semaphoreui/semaphore image doesn't ship it.
       - name: install-op
-        image: 1password/op:2
+        image: 1password/op:2.44.0@sha256:c10e5bcacebcfe076103a1346db6844b40951ddefb6c9c74b0f54ef7c0892a53
         command: ["cp", "/usr/local/bin/op", "/op-bin/op"]
         securityContext:
           allowPrivilegeEscalation: false

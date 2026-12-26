@@ -23,7 +23,8 @@ spec:
         effect: NoSchedule
       containers:
       - name: beszel-agent
-        image: henrygd/beszel-agent:latest
+        # Keep in step with the hub, which runs outside this repo on TrueNAS.
+        image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
         env:
         - name: KEY
           valueFrom:
