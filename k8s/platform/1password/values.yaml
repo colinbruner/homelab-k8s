@@ -1,10 +1,31 @@
 connect:
+  # Memory requests sized from observed use (api ~35Mi, sync ~25Mi) plus headroom.
+  api:
+    resources:
+      requests:
+        cpu: 200m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+  sync:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
   # Reference the existing secret created by bootstrap.sh (NOT managed by this chart)
   credentialsName: op-credentials
   credentialsKey: 1password-credentials.json
 
 operator:
   create: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 256Mi
   watchNamespace: []
   token:
     # Reference the existing secret created by bootstrap.sh (NOT managed by this chart)

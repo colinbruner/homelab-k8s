@@ -128,7 +128,8 @@ See [bootstrap/README.md](./bootstrap/README.md) for details on the root-of-trus
 |------------------|--------------------------------------------------|-------------------------------------------------------------|
 | gha-runners      | GitHub Actions Runner Controller + scale set     | [README](./k8s/apps/gha-runners/README.md)                  |
 | argocd           | ArgoCD user config, RBAC, HTTPRoute              | [README](./k8s/apps/argocd/README.md)                      |
-| backup-documents | Kopia backup for UNAS documents                  | [README](./k8s/apps/backup-documents/README.md)            |
+| backup           | Kopia backups (UNAS Documents, etcd snapshots) to GCS |  -                                                    |
+| etcd-backup      | etcd snapshots every 6h to the UNAS              | [README](./k8s/apps/etcd-backup/README.md)                  |
 | beszel           | Beszel monitoring agent (`dashboard.colinbruner.com`) | [README](./k8s/apps/beszel/README.md)                 |
 | cloudflared      | Cloudflare Tunnel connector                      | [README](./k8s/apps/cloudflared/README.md)                 |
 | sftp             | SFTP server                                      | [README](./k8s/apps/sftp/README.md)                        |
