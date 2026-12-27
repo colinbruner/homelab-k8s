@@ -36,7 +36,7 @@ spec:
             # The talosctl image is just /talosctl (no shell), so it writes a
             # fixed file name and the next container renames and prunes.
             - name: snapshot
-              image: ghcr.io/siderolabs/talosctl:v1.13.5@sha256:260889d79299fc935eb80cc56ef04d8b609d31674b882dfdbc204374ee6a90e4
+              image: ghcr.io/siderolabs/talosctl:v1.15.0@sha256:b11cfd5c80686481e074072dfa07c4588336285be0de42dde7e67f047f857533
               env:
                 - name: NODE_IP
                   valueFrom:
@@ -90,7 +90,9 @@ spec:
                   cpu: 10m
                   memory: 16Mi
                 limits:
-                  memory: 64Mi
+                  # Copying the ~80 MB snapshot to NFS charges the page cache to
+                  # this container; 64Mi got OOMKilled mid-copy on Talos 1.15.
+                  memory: 256Mi
               volumeMounts:
                 - name: work
                   mountPath: /work
