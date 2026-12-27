@@ -7,3 +7,4 @@ resources:
 - qp-appset.yaml
 - icloud-mail-mcp-app.yaml
 - unifi-mcp-app.yaml
+- unifi-drive-mcp-app.yaml

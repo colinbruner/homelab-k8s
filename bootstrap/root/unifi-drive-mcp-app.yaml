@@ -1,0 +1,25 @@
+# UniFi Drive MCP server for the UNAS (read-only). Manifests live in the public
+# Bruner-Family/unifi-mcp repo under drive/deploy/k8s; this file mirrors its
+# drive/deploy/argocd/application.yaml. The namespace is declared in that
+# repo's kustomization, so the destination leaves it unset.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: unifi-drive-mcp
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Bruner-Family/unifi-mcp
+    targetRevision: main
+    path: drive/deploy/k8s
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=false
+    retry:
+      limit: -1
