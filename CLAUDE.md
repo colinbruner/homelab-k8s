@@ -149,10 +149,7 @@ IP pool: `192.168.10.240-245` (MetalLB):
 - `.243-245` — External pool (direct LoadBalancer services, opt-in)
 
 ### NFS Storage Layout (UNAS)
-- `unas-docs-ro` — Read-only documents
-- `unas-k8s-rw` — K8s cluster data (read-write)
 - `unas-scans-rw` — Scanned documents
-- `unas-uptime-rw` — Uptime monitoring data
 
 ### CI/CD
 GitHub Actions (`.github/workflows/validate.yaml`) runs on PRs and pushes to `main`:

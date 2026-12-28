@@ -48,6 +48,7 @@ fi
 assert_contains "$out/single.yaml" "name: backup-src-documents" "namespaced source PV name (avoids legacy backup-documents PV collision)"
 assert_contains "$out/single.yaml" "path: /var/nfs/shared/Documents" "source PV nfs path"
 assert_contains "$out/single.yaml" "volumeName: backup-src-documents" "source PVC pinned to its PV"
+assert_count "$out/multi.yaml" "^  claimRef:$" 3 "every source PV reserved for its PVC"
 assert_contains "$out/single.yaml" "name: config-primary" "per-repository config PVC"
 assert_contains "$out/single.yaml" "storageClassName: nfs-csi" "config PVC uses dynamic nfs-csi"
 assert_count "$out/multi.yaml" "^kind: PersistentVolume$" 3 "one PV per source"

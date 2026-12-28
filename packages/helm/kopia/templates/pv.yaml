@@ -20,5 +20,9 @@ spec:
     path: {{ $src.nfsPath }}
   persistentVolumeReclaimPolicy: Retain
   storageClassName: nfs
+  # Reserve this PV, so no other claim can bind the whole share.
+  claimRef:
+    namespace: {{ $.Release.Namespace }}
+    name: src-{{ $src.name }}
   volumeMode: Filesystem
 {{- end }}

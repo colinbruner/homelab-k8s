@@ -207,7 +207,5 @@ GitHub Actions (`.github/workflows/validate.yaml`) runs on PRs and pushes to `ma
 
 ## NFS Storage Layout (UNAS)
 
-- `unas-docs-ro` -- Read-only documents
-- `unas-k8s-rw` -- K8s cluster data (read-write)
 - `unas-scans-rw` -- Scanned documents
-- `unas-uptime-rw` -- Uptime monitoring data
+- Everything else is provisioned by csi-nfs or defined by the app: see [csi-nfs](./k8s/platform/csi-nfs/README.md)
