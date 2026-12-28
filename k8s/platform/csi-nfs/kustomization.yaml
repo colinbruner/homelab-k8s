@@ -4,7 +4,6 @@ kind: Kustomization
 namespace: csi-nfs
 resources:
   - resources/namespace.yaml
-  - resources/sc-buckets.yaml
   - resources/sc-collab.yaml
 
 helmCharts:

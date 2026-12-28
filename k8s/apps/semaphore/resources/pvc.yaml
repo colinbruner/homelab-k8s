@@ -12,19 +12,3 @@ spec:
   resources:
     requests:
       storage: 2Gi
----
-# Old volume on the retired buckets share. Kept until the move is proven.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: semaphore-data
-  namespace: semaphore
-  labels:
-    app: semaphore
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: nfs-csi-buckets
-  resources:
-    requests:
-      storage: 2Gi
