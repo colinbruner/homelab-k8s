@@ -12,7 +12,7 @@ mkdir -p /app/config /app/cache
 repo_connect_or_create
 kopia repository status
 
-while IFS='|' read -r path schedule latest hourly daily weekly monthly annual chronos; do
+while IFS='|' read -r path schedule latest hourly daily weekly monthly annual chronos ignore; do
   [[ -z "$path" ]] && continue
   echo "[INFO] applying policy for ${path}"
   policy_args=(
@@ -31,6 +31,11 @@ while IFS='|' read -r path schedule latest hourly daily weekly monthly annual ch
       --after-snapshot-root-action=/app/actions/chronos-success.sh
       --action-command-mode=optional
     )
+  fi
+  # Only adds rules: remove an old one by hand with "kopia policy set --remove-ignore".
+  if [[ -n "$ignore" ]]; then
+    IFS=',' read -ra rules <<< "$ignore"
+    for rule in "${rules[@]}"; do policy_args+=(--add-ignore="$rule"); done
   fi
   kopia policy set "$path" "${policy_args[@]}"
 done < /app/scripts/sources.conf
