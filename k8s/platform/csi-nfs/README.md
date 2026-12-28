@@ -14,6 +14,18 @@ The `csi-driver-nfs` Helm chart (v4.11.0) deploys the NFS CSI driver (controller
 
 All use NFSv3 with `nolock` (UNAS does not support NFSv4). Reclaim policy is `Retain`.
 
+### UNAS export behaviour (read this before adding an NFS workload)
+
+UniFi Drive generates the exports itself and offers no squash or subtree option. As of 2026-12, `exportfs -v` on the UNAS shows `no_root_squash,no_all_squash` and subtree checking on (no `no_subtree_check`) for every client.
+
+- **Subtree checking:** for each request the server walks the parent directories up to the export root as the client's uid. If a parent directory blocks that uid, the client gets **`Stale file handle` (ESTALE), not "permission denied"**. Root works; non-root fails.
+- **Who owns the parents:** UniFi Drive owns some parent directories under `namespaces/` and leaves them at `770 unifi-drive-nfs:unifi-drive` (977:988).
+- **The rule:** every non-root pod that mounts a UNAS volume sets `supplementalGroups: [988]` (unifi-drive) in its pod `securityContext`, alongside `fsGroup`. Kopia, etcd-backup and semaphore do this.
+- **Why `no_root_squash` matters:** it lets the csi-nfs controller (root) create the provisioned subdirectories, and lets kubelet (root) apply `fsGroup` ownership on the volume (the driver's `fsGroupPolicy` is `File`). No workload here runs as root on these exports; sftp runs as root, but on the separate `scans` export.
+- **Diagnosing:** mount the same path as uid 0 and as the workload's uid. If only the non-root mount gets ESTALE, look at the permissions of the parent directories on the UNAS.
+
+Incident and design notes: Notion, "UNAS NFS storage for Kubernetes: design".
+
 ## Dependencies
 
 - The UNAS NFS server (`192.168.10.5`) must be reachable and exporting the expected paths.
