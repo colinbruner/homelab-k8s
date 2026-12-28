@@ -27,7 +27,7 @@ repositories: []
 #     name: backup                     # repository password secret
 #     key: password
 #   cacheSizeMB: 5000
-#   configSize: 20Gi                   # nfs-csi PVC holding kopia config + cache
+#   configSize: 20Gi                   # nfs-collab PVC holding kopia config + cache
 
 # Backup sources. Each produces a static ReadOnlyMany NFS PV/PVC and a kopia
 # policy (schedule, retention, compression, chronos actions) applied at
@@ -83,10 +83,10 @@ podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
   runAsGroup: 65532
-  fsGroup: 65532
-  # 988 = unifi-drive on the UNAS. UniFi Drive leaves some parent directories on
-  # the k8s export at 770 unifi-drive-nfs:unifi-drive, and the export uses
-  # subtree_check, so a uid outside that group gets "Stale file handle".
+  # No fsGroup: the state volume is on a Collaborative share, where chown fails.
+  # 988 = unifi-drive on the UNAS. The etcd source is on the k8s export, where
+  # some parent directories can be 770 unifi-drive-nfs:unifi-drive. The export
+  # uses subtree_check, so a uid outside that group gets "Stale file handle".
   supplementalGroups: [988]
   seccompProfile:
     type: RuntimeDefault

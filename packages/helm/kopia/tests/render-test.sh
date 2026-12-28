@@ -49,8 +49,8 @@ assert_contains "$out/single.yaml" "name: backup-src-documents" "namespaced sour
 assert_contains "$out/single.yaml" "path: /var/nfs/shared/Documents" "source PV nfs path"
 assert_contains "$out/single.yaml" "volumeName: backup-src-documents" "source PVC pinned to its PV"
 assert_count "$out/multi.yaml" "^  claimRef:$" 3 "every source PV reserved for its PVC"
-assert_contains "$out/single.yaml" "name: config-primary" "per-repository config PVC"
-assert_contains "$out/single.yaml" "storageClassName: nfs-csi" "config PVC uses dynamic nfs-csi"
+assert_contains "$out/single.yaml" "name: state-primary" "per-repository state PVC"
+assert_contains "$out/single.yaml" "storageClassName: nfs-collab" "state PVC uses dynamic nfs-collab"
 assert_count "$out/multi.yaml" "^kind: PersistentVolume$" 3 "one PV per source"
 assert_count "$out/multi.yaml" "^kind: PersistentVolumeClaim$" 5 "3 source PVCs + 2 config PVCs"
 # Task 4: scripts configmap + sources.conf

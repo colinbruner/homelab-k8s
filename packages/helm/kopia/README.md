@@ -35,7 +35,7 @@ Append to `repositories[]` with `backend.type: gcs` or `s3`, its own
 | `repositories[].identity.{username,hostname}` | — | Stable `user@host`; owns all sources + maintenance |
 | `repositories[].passwordSecret.{name,key}` | key: `password` | Repository password secret |
 | `repositories[].cacheSizeMB` | `5000` | Content + metadata cache size |
-| `repositories[].configSize` | `20Gi` | nfs-csi PVC for kopia config + cache |
+| `repositories[].configSize` | `20Gi` | nfs-collab PVC for kopia config + cache |
 | `sources[].name` | — | Source name; PVC `src-<name>`, chronos secret key `<name>` |
 | `sources[].repository` | — | Name of the owning repository (validated at render) |
 | `sources[].mountPath` | — | In-pod path; also the kopia source path (lineage!) |

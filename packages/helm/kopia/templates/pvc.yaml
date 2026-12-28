@@ -4,7 +4,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: config-{{ $repo.name }}
+  name: state-{{ $repo.name }}
   labels:
     {{- include "kopia.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ $repo.name }}
@@ -14,7 +14,7 @@ spec:
   resources:
     requests:
       storage: {{ $repo.configSize | default "20Gi" }}
-  storageClassName: nfs-csi
+  storageClassName: nfs-collab
 {{- end }}
 {{- range $src := .Values.sources }}
 ---

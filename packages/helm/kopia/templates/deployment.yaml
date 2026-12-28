@@ -111,7 +111,7 @@ spec:
       volumes:
         - name: state
           persistentVolumeClaim:
-            claimName: config-{{ $repo.name }}
+            claimName: state-{{ $repo.name }}
         - name: tmp
           emptyDir: {}
         - name: scripts
