@@ -1,0 +1,25 @@
+# A pod may use NFS only through a PVC. An inline nfs: volume would let anyone who
+# can create a pod mount any share its node may reach.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: no-inline-nfs
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.nfs))"
+      message: "Inline nfs: volumes are not allowed. Use a PVC (see k8s/platform/nfs-guardrails/README.md)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: no-inline-nfs
+spec:
+  policyName: no-inline-nfs
+  validationActions: ["Deny"]
