@@ -1,0 +1,139 @@
+# Uses the k8s share the way real workloads do: non-root, with group 988.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nfs-canary-k8s
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # A stale mount hangs the pod, so stop it before the next run.
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            # 988 = unifi-drive on the UNAS: see k8s/platform/csi-nfs/README.md.
+            supplementalGroups: [988]
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: canary
+              image: docker.io/curlimages/curl:8.23.0@sha256:ed154ad601683a2a85f8634398a6fbefd64d624df7b8432bbad512f8b8bfbf93
+              command:
+                - /bin/sh
+                - -euc
+                - |
+                  f="/data/$HOSTNAME"
+                  trap 'rm -f "$f"' EXIT
+                  echo "$HOSTNAME" > "$f"
+                  [ "$(cat "$f")" = "$HOSTNAME" ]
+                  rm "$f"
+                  echo "write, read and delete OK as $(id)"
+                  [ -n "${TOKEN:-}" ] || { echo "no Chronos token, skipping ping"; exit 0; }
+                  printf 'url = "https://chronos.bruner.family/ping/%s"\n' "$TOKEN" \
+                    | curl --config - -fsS -m 10 --retry 3 -o /dev/null
+              env:
+                - name: TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: chronos
+                      key: nfs-canary-k8s
+                      optional: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: canary-k8s
+---
+# Early warning: same test without group 988.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nfs-canary-k8s-nogroup
+spec:
+  schedule: "7-59/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # A stale mount hangs the pod, so stop it before the next run.
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: canary
+              image: docker.io/curlimages/curl:8.23.0@sha256:ed154ad601683a2a85f8634398a6fbefd64d624df7b8432bbad512f8b8bfbf93
+              command:
+                - /bin/sh
+                - -euc
+                - |
+                  f="/data/$HOSTNAME"
+                  trap 'rm -f "$f"' EXIT
+                  echo "$HOSTNAME" > "$f"
+                  [ "$(cat "$f")" = "$HOSTNAME" ]
+                  rm "$f"
+                  echo "write, read and delete OK as $(id)"
+                  [ -n "${TOKEN:-}" ] || { echo "no Chronos token, skipping ping"; exit 0; }
+                  printf 'url = "https://chronos.bruner.family/ping/%s"\n' "$TOKEN" \
+                    | curl --config - -fsS -m 10 --retry 3 -o /dev/null
+              env:
+                - name: TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: chronos
+                      key: nfs-canary-k8s-nogroup
+                      optional: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: canary-k8s

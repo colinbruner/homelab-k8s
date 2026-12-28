@@ -130,6 +130,7 @@ See [bootstrap/README.md](./bootstrap/README.md) for details on the root-of-trus
 | argocd           | ArgoCD user config, RBAC, HTTPRoute              | [README](./k8s/apps/argocd/README.md)                      |
 | backup           | Kopia backups (UNAS Documents, etcd snapshots) to GCS |  -                                                    |
 | etcd-backup      | etcd snapshots every 6h to the UNAS              | [README](./k8s/apps/etcd-backup/README.md)                  |
+| storage-canary   | Checks the UNAS NFS share every 15 min           | [README](./k8s/apps/storage-canary/README.md)               |
 | beszel           | Beszel monitoring agent (`dashboard.colinbruner.com`) | [README](./k8s/apps/beszel/README.md)                 |
 | cloudflared      | Cloudflare Tunnel connector                      | [README](./k8s/apps/cloudflared/README.md)                 |
 | sftp             | SFTP server                                      | [README](./k8s/apps/sftp/README.md)                        |
