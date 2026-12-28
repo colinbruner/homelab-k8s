@@ -29,9 +29,6 @@ spec:
             runAsNonRoot: true
             runAsUser: 65534
             runAsGroup: 65534
-            fsGroup: 65534
-            # 988 = unifi-drive on the UNAS: see k8s/platform/csi-nfs/README.md.
-            supplementalGroups: [988]
             seccompProfile:
               type: RuntimeDefault
           initContainers:
@@ -78,9 +75,6 @@ spec:
                   name="etcd-$(date -u +%Y%m%dT%H%M%SZ).snapshot"
                   cp /work/etcd.snapshot "/backup/.${name}.tmp"
                   mv "/backup/.${name}.tmp" "/backup/${name}"
-                  # talosctl writes mode 0600, but Kopia reads these files as another
-                  # uid (65532). Without this its off-site copy is empty.
-                  chmod 0644 /backup/etcd-*.snapshot
                   # keep 14 days (only prune once the new snapshot is safely written)
                   find /backup -maxdepth 1 -name 'etcd-*.snapshot' -mtime +14 -print -delete
                   ls -l /backup | tail -n 5
@@ -141,4 +135,4 @@ spec:
                 sizeLimit: 1Gi
             - name: snapshots
               persistentVolumeClaim:
-                claimName: etcd-snapshots
+                claimName: etcd-system

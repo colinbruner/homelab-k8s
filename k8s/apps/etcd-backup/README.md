@@ -2,10 +2,11 @@
 
 Takes an etcd snapshot of the Talos control plane every 6 hours.
 
-- **Where:** UNAS `/var/nfs/shared/k8s/namespaces/etcd-backup/etcd-snapshots`,
+- **Where:** UNAS `/var/nfs/shared/k8s_system/etcd-snapshots`,
   named `etcd-YYYYMMDDTHHMMSSZ.snapshot`. The job deletes copies older than
-  14 days.
-- **Off-site:** the Kopia `etcd` source in `k8s/apps/backup` snapshots that
+  14 days. Only control planes can write there. The share is Collaborative, so
+  Kopia can read the files even though they are mode `0600`.
+- **Off-site:** the Kopia `etcd-system` source in `k8s/apps/backup` snapshots that
   folder to GCS daily at 04:45.
 - **How:** a CronJob pod runs on a control-plane node and calls the Talos API
   on that node's own IP with `talosctl etcd snapshot`. Its talosconfig comes

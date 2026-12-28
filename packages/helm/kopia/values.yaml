@@ -83,11 +83,9 @@ podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
   runAsGroup: 65532
-  # No fsGroup: the state volume is on a Collaborative share, where chown fails.
-  # 988 = unifi-drive on the UNAS. The etcd source is on the k8s export, where
-  # some parent directories can be 770 unifi-drive-nfs:unifi-drive. The export
-  # uses subtree_check, so a uid outside that group gets "Stale file handle".
-  supplementalGroups: [988]
+  # No fsGroup or group 988: every share used here is Collaborative, so the UNAS
+  # treats all client users as one. Adding a source on the Isolated k8s share
+  # would need supplementalGroups: [988].
   seccompProfile:
     type: RuntimeDefault
 

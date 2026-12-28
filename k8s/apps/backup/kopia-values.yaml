@@ -28,10 +28,10 @@ sources:
 
   # etcd snapshots written by k8s/apps/etcd-backup (every 6h, 14 days on the
   # UNAS). Kopia keeps a daily off-site copy in GCS.
-  - name: etcd
+  - name: etcd-system
     repository: primary
-    mountPath: /Volumes/etcd
-    nfsPath: /var/nfs/shared/k8s/namespaces/etcd-backup/etcd-snapshots
+    mountPath: /Volumes/etcd   # keep: the path is the snapshot lineage
+    nfsPath: /var/nfs/shared/k8s_system/etcd-snapshots
     schedule: "45 4 * * *"
     retention:
       latest: 3

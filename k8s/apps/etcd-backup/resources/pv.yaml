@@ -1,0 +1,25 @@
+# k8s_system is a Collaborative share: rw for the control planes, ro for workers.
+# The Kopia "etcd-system" source in k8s/apps/backup reads the same folder.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: etcd-backup-snapshots
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs
+  persistentVolumeReclaimPolicy: Retain
+  # Reserve this PV, so no other claim can bind it.
+  claimRef:
+    namespace: etcd-backup
+    name: etcd-system
+  mountOptions:
+    - hard
+    - vers=3
+    - nolock
+  nfs:
+    server: 192.168.10.5
+    path: /var/nfs/shared/k8s_system/etcd-snapshots
