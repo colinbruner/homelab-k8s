@@ -9,6 +9,10 @@ spec:
   accessModes:
     - ReadWriteOnce
   storageClassName: nfs
+  # Reserve this PV, so no other claim can bind the whole share.
+  claimRef:
+    namespace: sftp
+    name: unas-scans-rw-claim
   mountOptions:
     - hard
   nfs:

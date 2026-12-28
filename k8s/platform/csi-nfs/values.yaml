@@ -4,8 +4,8 @@ driver:
 # Two controller replicas (the sidecars use leader election) so provisioning
 # survives a node drain. The controller uses hostNetwork, so two replicas on
 # one node would clash on ports: the anti-affinity has to be required.
-# Chart quirk: controller.affinity is only rendered when it contains
-# "nodeSelectorTerms", hence the no-op linux nodeAffinity.
+# They stay off the control planes: the controller mounts a share to create each
+# volume, and the control planes are due to lose access to the app shares.
 controller:
   replicas: 2
   affinity:
@@ -16,6 +16,8 @@ controller:
               - key: kubernetes.io/os
                 operator: In
                 values: ["linux"]
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
     podAntiAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         - topologyKey: kubernetes.io/hostname
@@ -33,7 +35,7 @@ storageClass:
     subDir: namespaces/${pvc.metadata.namespace}/${pvc.metadata.name}
     mountPermissions: "0777"
   volumeBindingMode: Immediate
-  # NOTE: UNAS does not support v4 as of yet
+  # UniFi Drive supports NFSv4.1 since 4.6.4, but it is untested here.
   mountOptions:
     - vers=3
     - nolock

@@ -28,6 +28,8 @@ spec:
         fsGroup: 1001
         # 988 = unifi-drive on the UNAS: see k8s/platform/csi-nfs/README.md.
         supplementalGroups: [988]
+        seccompProfile:
+          type: RuntimeDefault
       initContainers:
       # community.general.onepassword lookups run on the Ansible controller
       # (this pod), even in Connect mode, and shell out to the op CLI. The

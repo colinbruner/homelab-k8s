@@ -10,8 +10,6 @@ Each subdirectory contains a `PersistentVolume` manifest backed by the UNAS NFS 
 
 | Volume | NFS Path | Capacity | Access Mode |
 |---|---|---|---|
-| `unas-docs-ro` | `/var/nfs/shared/Documents` | 1Ti | ReadOnlyMany |
-| `unas-k8s-rw` | `/var/nfs/shared/k8s` | 100Gi | ReadWriteMany |
 | `unas-scans-rw` | `/var/nfs/shared/scans` | 1Ti | ReadWriteOnce |
 
 ## Dependencies
@@ -24,10 +22,10 @@ Each subdirectory contains a `PersistentVolume` manifest backed by the UNAS NFS 
 - **Deploy:** Managed by ArgoCD (applicationset `platform`). Synced from this directory.
 - **Verify:**
   ```bash
-  kubectl get pv unas-docs-ro unas-k8s-rw unas-scans-rw
+  kubectl get pv unas-scans-rw
   ```
 - **Troubleshoot:** If a PV is stuck in `Released` state, check whether the bound PVC was deleted. PVs with `Retain` policy require manual cleanup.
-- **Common task -- add a new static NFS volume:** Create a new subdirectory with a `pv.yaml` and `kustomization.yaml`, then add the subdirectory to the root `kustomization.yaml`.
+- **Common task -- add a new static NFS volume:** Create a new subdirectory with a `pv.yaml` and `kustomization.yaml`, then add the subdirectory to the root `kustomization.yaml`. Always set `claimRef`: an unclaimed PV lets any PVC of class `nfs` bind the whole share.
 
 ## Secrets
 
