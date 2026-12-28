@@ -4,5 +4,6 @@ namespace: etcd-backup
 resources:
   - resources/namespace.yaml
   - resources/talos-serviceaccount.yaml
+  - resources/onepassword-chronos.yaml
   - resources/pvc.yaml
   - resources/cronjob.yaml

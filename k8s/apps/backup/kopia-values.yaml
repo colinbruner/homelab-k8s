@@ -38,5 +38,5 @@ sources:
       daily: 14
       weekly: 8
       monthly: 6
-    chronos: false
+    chronos: true
     capacity: 10Gi

@@ -10,6 +10,8 @@ Takes an etcd snapshot of the Talos control plane every 6 hours.
 - **How:** a CronJob pod runs on a control-plane node and calls the Talos API
   on that node's own IP with `talosctl etcd snapshot`. Its talosconfig comes
   from a Talos `ServiceAccount` limited to the `os:etcd:backup` role.
+- **Alerting:** each good run pings the Chronos check `etcd-snapshot`. If pings
+  stop, Chronos alerts.
 
 ## Prerequisites (homelab-talos)
 

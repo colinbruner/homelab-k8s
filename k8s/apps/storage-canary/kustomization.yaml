@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: storage-canary
+resources:
+  - resources/namespace.yaml
+  - resources/onepassword-chronos.yaml
+  - resources/pvc.yaml
+  - resources/cronjobs.yaml

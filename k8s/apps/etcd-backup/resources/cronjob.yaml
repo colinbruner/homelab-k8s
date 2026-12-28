@@ -68,7 +68,6 @@ spec:
                   readOnly: true
                 - name: work
                   mountPath: /work
-          containers:
             - name: store
               image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
               command:
@@ -104,6 +103,35 @@ spec:
                   readOnly: true
                 - name: snapshots
                   mountPath: /backup
+          containers:
+            # Runs only after "store" succeeds. A missed ping raises the alarm.
+            - name: ping
+              image: docker.io/curlimages/curl:8.23.0@sha256:ed154ad601683a2a85f8634398a6fbefd64d624df7b8432bbad512f8b8bfbf93
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  [ -n "${TOKEN:-}" ] || { echo "no Chronos token, skipping ping"; exit 0; }
+                  printf 'url = "https://chronos.bruner.family/ping/%s"\n' "$TOKEN" \
+                    | curl --config - -fsS -m 10 --retry 3 -o /dev/null || echo "Chronos ping failed"
+              env:
+                - name: TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: chronos
+                      key: etcd-snapshot
+                      optional: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
           volumes:
             - name: talos-secrets
               secret:
