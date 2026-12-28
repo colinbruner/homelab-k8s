@@ -84,6 +84,10 @@ podSecurityContext:
   runAsUser: 65532
   runAsGroup: 65532
   fsGroup: 65532
+  # 988 = unifi-drive on the UNAS. UniFi Drive leaves some parent directories on
+  # the k8s export at 770 unifi-drive-nfs:unifi-drive, and the export uses
+  # subtree_check, so a uid outside that group gets "Stale file handle".
+  supplementalGroups: [988]
   seccompProfile:
     type: RuntimeDefault
 
