@@ -1,6 +1,22 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: semaphore-state
+  namespace: semaphore
+  labels:
+    app: semaphore
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-collab
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Old volume on the retired buckets share. Kept until the move is proven.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: semaphore-data
   namespace: semaphore
   labels:
