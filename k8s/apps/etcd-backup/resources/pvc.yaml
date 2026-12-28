@@ -1,13 +1,12 @@
-# nfs-csi subDir => /var/nfs/shared/k8s/namespaces/etcd-backup/etcd-snapshots
-# on the UNAS. The Kopia "etcd" source in k8s/apps/backup reads this path.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: etcd-snapshots
+  name: etcd-system
 spec:
   accessModes:
     - ReadWriteMany
-  storageClassName: nfs-csi
+  storageClassName: nfs
+  volumeName: etcd-backup-snapshots
   resources:
     requests:
       storage: 10Gi
