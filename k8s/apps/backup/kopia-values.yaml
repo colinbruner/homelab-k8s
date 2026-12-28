@@ -40,3 +40,22 @@ sources:
       monthly: 6
     chronos: true
     capacity: 10Gi
+
+  # App data on the k8s_collab share: every PVC of class nfs-collab. Files are
+  # copied while apps run, so a database that is being written to needs its own
+  # dump as well.
+  - name: k8s-collab
+    repository: primary
+    mountPath: /Volumes/k8s_collab
+    nfsPath: /var/nfs/shared/k8s_collab/namespaces
+    schedule: "0 5 * * *"
+    retention:
+      latest: 3
+      daily: 14
+      weekly: 8
+      monthly: 6
+    chronos: true
+    capacity: 100Gi
+    ignore:
+      - /backup           # Kopia's own config and cache
+      - /storage-canary

@@ -44,6 +44,7 @@ Append to `repositories[]` with `backend.type: gcs` or `s3`, its own
 | `sources[].retention.{latest,hourly,daily,weekly,monthly,annual}` | required; omitted field = 0 | Explicit retention |
 | `sources[].chronos` | `false` | Attach chronos before/after root actions |
 | `sources[].capacity` | `nfs.defaultCapacity` | PV/PVC size |
+| `sources[].ignore` | `[]` | `.gitignore`-style rules to leave out of the snapshot (no commas) |
 | `server.port` | `51515` | HTTPS port |
 | `server.uiUsername` / `server.controlUsername` | `kopia` / `server-control` | Basic-auth + control API users |
 | `nfs.server` | `192.168.10.5` | NFS server address |

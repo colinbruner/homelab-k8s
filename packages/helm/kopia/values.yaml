@@ -48,6 +48,7 @@ sources: []
 #     annual: 2
 #   chronos: true
 #   capacity: 1Ti                      # optional; defaults to nfs.defaultCapacity
+#   ignore: ["/cache"]                 # optional; .gitignore-style rules, no commas
 
 server:
   port: 51515

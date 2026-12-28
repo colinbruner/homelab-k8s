@@ -19,7 +19,7 @@ data:
     {{- range $src := $.Values.sources }}
     {{- if eq $src.repository $repo.name }}
     {{- $r := $src.retention }}
-    {{ $src.mountPath }}|{{ $src.schedule }}|{{ $r.latest | default 0 }}|{{ $r.hourly | default 0 }}|{{ $r.daily | default 0 }}|{{ $r.weekly | default 0 }}|{{ $r.monthly | default 0 }}|{{ $r.annual | default 0 }}|{{ $src.chronos | default false }}
+    {{ $src.mountPath }}|{{ $src.schedule }}|{{ $r.latest | default 0 }}|{{ $r.hourly | default 0 }}|{{ $r.daily | default 0 }}|{{ $r.weekly | default 0 }}|{{ $r.monthly | default 0 }}|{{ $r.annual | default 0 }}|{{ $src.chronos | default false }}|{{ join "," $src.ignore }}
     {{- end }}
     {{- end }}
 {{- end }}
