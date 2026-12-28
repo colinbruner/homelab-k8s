@@ -28,28 +28,6 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-      # One-time copy from the old volume. Remove with the semaphore-data claim.
-      - name: copy-data
-        image: semaphoreui/semaphore:v2.18.20
-        command:
-        - /bin/sh
-        - -euc
-        - |
-          [ ! -e /new/.copied ] || { echo "already copied"; exit 0; }
-          cp -R /old/. /new/
-          for f in $(cd /old && find . -type f); do cmp "/old/$f" "/new/$f"; done
-          touch /new/.copied
-          echo "copied:"; ls -la /new
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop: ["ALL"]
-        volumeMounts:
-        - name: old-data
-          mountPath: /old
-          readOnly: true
-        - name: data
-          mountPath: /new
       # community.general.onepassword lookups run on the Ansible controller
       # (this pod), even in Connect mode, and shell out to the op CLI. The
       # official semaphoreui/semaphore image doesn't ship it.
@@ -151,10 +129,6 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: semaphore-state
-      - name: old-data
-        persistentVolumeClaim:
-          claimName: semaphore-data
-          readOnly: true
       - name: op-bin
         emptyDir: {}
       - name: oidc
