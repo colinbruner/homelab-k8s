@@ -6,14 +6,15 @@ Provides dynamic NFS PVC provisioning for the cluster. Workloads that need persi
 
 ## How it works
 
-The `csi-driver-nfs` Helm chart (v4.11.0) deploys the NFS CSI driver (controller + node DaemonSet) into the `csi-nfs` namespace. Two StorageClasses are created:
+The `csi-driver-nfs` Helm chart (v4.11.0) deploys the NFS CSI driver (controller + node DaemonSet) into the `csi-nfs` namespace. Three StorageClasses are created:
 
-- **`nfs-csi`** -- dynamic provisioning under `/var/nfs/shared/k8s` on UNAS (`192.168.10.5`). Subdirectory pattern: `namespaces/<namespace>/<pvc-name>`. Sets `mountPermissions: "0777"`, so provisioned subdirectories are created world-writable regardless of the export's squash mapping -- this is the default choice for workloads running as a fixed non-root UID (see `docs/kopia-cutover-runbook.md` for the incident that motivated this).
+- **`nfs-collab`** -- the default choice for apps. Dynamic provisioning under `/var/nfs/shared/k8s_collab`, a Collaborative share. Subdirectory pattern: `namespaces/<namespace>/<pvc-name>`. Pods need no `fsGroup` or extra group. Don't use it for an image that runs `chown` on its data or checks who owns it.
+- **`nfs-csi`** -- dynamic provisioning under `/var/nfs/shared/k8s` on UNAS (`192.168.10.5`). Subdirectory pattern: `namespaces/<namespace>/<pvc-name>`. Sets `mountPermissions: "0777"`, so provisioned subdirectories are created world-writable regardless of the export's squash mapping (see `docs/kopia-cutover-runbook.md` for the incident that motivated this). Use it only for workloads that need real file ownership, such as Postgres.
 - **`nfs-csi-buckets`** -- dynamic provisioning under `/var/nfs/shared/buckets`. Subdirectory pattern: `<namespace>/<pvc-name>`.
 
-Both use NFSv3 with `nolock`. UniFi Drive supports NFSv4.1 since 4.6.4, but it is untested here.
+All use NFSv3 with `nolock`. UniFi Drive supports NFSv4.1 since 4.6.4, but it is untested here.
 
-The controllers run on workers only (see `values.yaml`). Reclaim policy is `Retain`.
+The controllers run on workers only (see `values.yaml`). Reclaim policy is `Retain`. Switching a volume to `Delete` doesn't remove its files on its own: the driver ignores `nolock` when deleting, so the mount fails.
 
 ### UNAS export behaviour (read this before adding an NFS workload)
 
@@ -24,7 +25,7 @@ Squash is a per-share choice in UniFi Drive. Subtree checking is always on.
 | Collaborative | `all_squash` | Every request runs as one NAS user (977:988), so any uid can read and write. `chown` does not work |
 | Isolated | `no_root_squash` | The pod's own uid applies, so file owners and parent directory modes matter. Can't be changed back |
 
-`k8s` (class `nfs-csi`) is Isolated; `buckets` (class `nfs-csi-buckets`) is Collaborative. The notes below apply to Isolated shares.
+`k8s` (class `nfs-csi`) is Isolated; `k8s_collab` (class `nfs-collab`) and `buckets` (class `nfs-csi-buckets`) are Collaborative. The notes below apply to Isolated shares.
 
 - **Subtree checking:** for each request the server walks the parent directories up to the export root as the client's uid. If a parent directory blocks that uid, the client gets **`Stale file handle` (ESTALE), not "permission denied"**. Root works; non-root fails.
 - **Who owns the parents:** some older directories under `namespaces/` belong to `unifi-drive-nfs:unifi-drive` (977:988). They were mode `770` until they were opened by hand on 2026-12-27.
@@ -45,7 +46,7 @@ Incident and design notes: Notion, "UNAS NFS storage for Kubernetes: design".
 - **Verify:**
   ```bash
   kubectl get pods -n csi-nfs
-  kubectl get storageclasses nfs-csi nfs-csi-buckets
+  kubectl get storageclasses nfs-collab nfs-csi nfs-csi-buckets
   kubectl get pvc -A --field-selector=spec.storageClassName=nfs-csi
   ```
 - **Troubleshoot:**
