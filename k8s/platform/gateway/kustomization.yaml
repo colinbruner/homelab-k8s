@@ -9,6 +9,19 @@ helmCharts:
     valuesFile: values.yaml
 resources:
   - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.1/standard-install.yaml
+  # Not in the standard install above; used by the dashboard route.
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.4.1/config/crd/experimental/gateway.networking.k8s.io_backendtlspolicies.yaml
+  # Envoy Gateway CRDs: keep the version equal to the gateway-helm chart. The
+  # chart's includeCRDs also ships the Gateway API CRDs, which would collide
+  # with the standard install.
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_backends.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_backendtrafficpolicies.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_clienttrafficpolicies.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_envoyextensionpolicies.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_envoypatchpolicies.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_envoyproxies.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_httproutefilters.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.0/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_securitypolicies.yaml
   - gatewayclass.yaml
   - namespace.yaml
   - namespace-envoy-gateway-system.yaml
