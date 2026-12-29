@@ -31,3 +31,6 @@ spec:
         syncOptions:
         - CreateNamespace=true
         - ServerSideApply=true
+        # On a new cluster apps fail until CRDs and namespaces from other apps exist.
+        retry:
+          limit: -1

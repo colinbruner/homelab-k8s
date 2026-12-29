@@ -13,3 +13,6 @@ helmCharts:
     releaseName: connect
     namespace: 1password
     valuesFile: values.yaml
+    # Without this kustomize drops the OnePasswordItem CRD and a new cluster
+    # never gets any secrets.
+    includeCRDs: true

@@ -31,7 +31,7 @@ fi
 if ! kubectl get secret op-credentials -n 1password >/dev/null 2>&1; then
   echo "[INFO]: Creating op-credentials secret..."
   CREDENTIALS_FILE="$(mktemp)"
-  op document get --vault homelab "1Password Operator Creds" --out-file "${CREDENTIALS_FILE}"
+  op document get --vault homelab "1Password Operator Creds" --force --out-file "${CREDENTIALS_FILE}"
   kubectl create secret generic op-credentials \
     --namespace 1password \
     --from-file="1password-credentials.json=${CREDENTIALS_FILE}"
@@ -80,5 +80,15 @@ fi
 ###############################################################################
 echo "[INFO]: Step 3 — Applying GitOps root ApplicationSets..."
 kubectl apply -k "${SCRIPTPATH}/root"
+
+###############################################################################
+# Step 4: Objects ArgoCD skips
+###############################################################################
+# ArgoCD's default resource.exclusions ignore Endpoints, so it creates the
+# beszel-hub Service without its addresses and the dashboard answers 503.
+echo "[INFO]: Step 4 — Applying the beszel-hub Endpoints..."
+kubectl apply --server-side --force-conflicts \
+  -f "${SCRIPTPATH}/../k8s/apps/beszel/namespace.yaml" \
+  -f "${SCRIPTPATH}/../k8s/apps/beszel/resources/hub-service.yaml"
 
 echo "[INFO]: Bootstrap complete. ArgoCD will converge all remaining resources."
