@@ -23,6 +23,7 @@ When you upgrade the hub on TrueNAS, bump the agent's version and digest in `res
 ## Operations
 
 - **Deploy:** Managed by ArgoCD (applicationset `apps`). Synced from this directory.
+- **Change the hub address:** ArgoCD ignores `Endpoints`, so after merging a change to `resources/hub-service.yaml`, run `kubectl apply --server-side --force-conflicts -f k8s/apps/beszel/resources/hub-service.yaml`.
 - **Verify:**
   ```bash
   kubectl get pods -n beszel
