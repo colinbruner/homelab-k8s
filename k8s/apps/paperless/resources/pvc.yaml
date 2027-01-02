@@ -1,0 +1,16 @@
+# The uploaded documents. The database has its own volume (see
+# postgres-values.yaml); the search indexes can be rebuilt and have none.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: paperless-media
+  namespace: paperless
+  labels:
+    app: paperless
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-collab
+  resources:
+    requests:
+      storage: 5Gi

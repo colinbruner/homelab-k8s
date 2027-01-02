@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: paperless
+
+helmGlobals:
+  chartHome: ../../../packages/helm
+helmCharts:
+  - name: postgres
+    releaseName: postgres
+    namespace: paperless
+    valuesFile: postgres-values.yaml
+
+resources:
+  - namespace.yaml
+  - resources/onepassword-paperless.yaml
+  - resources/networkpolicy.yaml
+  - resources/pvc.yaml
+  - resources/valkey.yaml
+  - resources/deployment.yaml
+  - resources/service.yaml
+  - resources/httproute.yaml
+
+patches:
+  # The chart sets none of these. 988 is needed on the k8s share, see
+  # k8s/platform/csi-nfs/README.md; the rest is for the restricted namespace.
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: postgres
+      spec:
+        template:
+          spec:
+            automountServiceAccountToken: false
+            securityContext:
+              runAsNonRoot: true
+              supplementalGroups: [988]
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: postgres
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: ["ALL"]

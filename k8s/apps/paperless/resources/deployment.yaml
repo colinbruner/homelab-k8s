@@ -1,0 +1,209 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+  namespace: paperless
+  labels:
+    app: paperless
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one writer for the documents and the indexes
+  selector:
+    matchLabels:
+      app: paperless
+  template:
+    metadata:
+      labels:
+        app: paperless
+    spec:
+      automountServiceAccountToken: false
+      # The Service is named "paperless", so service links would inject
+      # PAPERLESS_PORT=tcp://<clusterIP>:8000, which Paperless reads as its port.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The mini's certificate is self-signed. Trust it next to the public
+        # authorities, which Pocket ID needs.
+        - name: trust-llm-cert
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+          command: ["/bin/sh", "-c"]
+          args: ['cat "$(python3 -m certifi)" /llm-cert/cert.pem > /trust/bundle.pem']
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: llm-cert
+              mountPath: /llm-cert
+              readOnly: true
+            - name: trust
+              mountPath: /trust
+      containers:
+        - name: paperless
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: PAPERLESS_URL
+              value: https://paperless-internal.colinbruner.com
+            - name: PAPERLESS_BIND_ADDR
+              value: 0.0.0.0
+            - name: PAPERLESS_PROXY_SSL_HEADER
+              value: '["HTTP_X_FORWARDED_PROTO", "https"]'
+            - name: PAPERLESS_COOKIE_SECURE
+              value: "true"
+            - name: PAPERLESS_TIME_ZONE
+              value: America/Chicago
+            - name: PAPERLESS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paperless
+                  key: secret-key
+            - name: PAPERLESS_ADMIN_USER
+              value: admin
+            - name: PAPERLESS_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: paperless
+                  key: admin-password
+            # Pocket ID can be linked to an existing user, but never makes one.
+            - name: PAPERLESS_APPS
+              value: allauth.socialaccount.providers.openid_connect
+            - name: PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS
+              value: "false"
+            - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              valueFrom:
+                secretKeyRef:
+                  name: paperless
+                  key: oidc-providers
+            - name: PAPERLESS_REDIS
+              value: redis://valkey:6379
+            - name: PAPERLESS_DBENGINE
+              value: postgresql
+            - name: PAPERLESS_DBHOST
+              value: postgres
+            - name: PAPERLESS_DBNAME
+              value: paperless
+            - name: PAPERLESS_DBUSER
+              value: paperless
+            - name: PAPERLESS_DBPASS
+              valueFrom:
+                secretKeyRef:
+                  name: paperless
+                  key: db-password
+            # Documents are uploaded by hand in the trial, so no folder is
+            # watched and no mail is fetched.
+            - name: PAPERLESS_CONSUMER_DISABLE
+              value: "true"
+            - name: PAPERLESS_EMAIL_TASK_CRON
+              value: disable
+            # One of each: the cluster is small.
+            - name: PAPERLESS_WEBSERVER_WORKERS
+              value: "1"
+            - name: PAPERLESS_TASK_WORKERS
+              value: "1"
+            - name: PAPERLESS_THREADS_PER_WORKER
+              value: "1"
+            # The models on the Mac mini. "ollama" as the backend can't send a
+            # key, so this uses Ollama's OpenAI-style API.
+            - name: PAPERLESS_AI_ENABLED
+              value: "true"
+            - name: PAPERLESS_AI_LLM_BACKEND
+              value: openai-like
+            - name: PAPERLESS_AI_LLM_ENDPOINT
+              value: https://192.168.1.27:11443/v1
+            - name: PAPERLESS_AI_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paperless
+                  key: llm-api-key
+            - name: PAPERLESS_AI_LLM_MODEL
+              value: gemma4:26b-a4b-it-qat
+            # Keep equal to OLLAMA_CONTEXT_LENGTH on the mini.
+            - name: PAPERLESS_AI_LLM_CONTEXT_SIZE
+              value: "8192"
+            - name: PAPERLESS_AI_LLM_REQUEST_TIMEOUT
+              value: "300"
+            - name: PAPERLESS_AI_LLM_EXTRA_PARAMS
+              value: '{"reasoning_effort": "none"}'
+            - name: PAPERLESS_AI_LLM_EMBEDDING_BACKEND
+              value: openai-like
+            - name: PAPERLESS_AI_LLM_EMBEDDING_MODEL
+              value: bge-m3
+            - name: SSL_CERT_FILE
+              value: /trust/bundle.pem
+            - name: REQUESTS_CA_BUNDLE
+              value: /trust/bundle.pem
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 2560Mi
+          startupProbe: # the first start also creates the database tables
+            httpGet: &login
+              path: /accounts/login/
+              port: web
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: *login
+            periodSeconds: 30
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: *login
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          volumeMounts:
+            - name: media
+              mountPath: /usr/src/paperless/media
+            # Search indexes. Rebuilt after a restart, and SQLite doesn't do
+            # well on NFS.
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: tmp
+              mountPath: /tmp
+            - name: trust
+              mountPath: /trust
+              readOnly: true
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: paperless-media
+        - name: data
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: trust
+          emptyDir: {}
+        - name: llm-cert
+          secret:
+            secretName: paperless
+            items:
+              - key: llm-cert
+                path: cert.pem

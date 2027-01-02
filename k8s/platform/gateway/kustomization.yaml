@@ -33,3 +33,4 @@ resources:
   - certificates/dagster.yaml
   - certificates/semaphore.yaml
   - certificates/console.yaml
+  - certificates/paperless.yaml
