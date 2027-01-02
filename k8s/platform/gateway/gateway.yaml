@@ -33,6 +33,8 @@ spec:
         name: semaphore-tls
       - kind: Secret
         name: console-tls
+      - kind: Secret
+        name: paperless-tls
     allowedRoutes:
       namespaces:
         from: All

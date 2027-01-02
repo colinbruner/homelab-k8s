@@ -18,6 +18,8 @@ Not covered on purpose:
 
 - `unifi-drive-mcp`, `unifi-mcp`, `icloud-mail-mcp`: their own policies already
   allow only DNS, HTTPS, IMAPS and the Cloudflare tunnel.
+- `paperless`: its own policy allows only DNS, its own pods, the Mac mini and
+  Cloudflare. Adding `block-unas-egress` there would widen it.
 - `kube-system`, and any pod with `hostNetwork: true`: network policies do not
   apply to host-network pods.
 

@@ -134,6 +134,7 @@ See [bootstrap/README.md](./bootstrap/README.md) for details on the root-of-trus
 | beszel           | Beszel monitoring agent (`dashboard.colinbruner.com`) | [README](./k8s/apps/beszel/README.md)                 |
 | cloudflared      | Cloudflare Tunnel connector                      | [README](./k8s/apps/cloudflared/README.md)                 |
 | sftp             | SFTP server                                      | [README](./k8s/apps/sftp/README.md)                        |
+| paperless        | Document search with local AI models (trial)     | [README](./k8s/apps/paperless/README.md)                    |
 
 ### Local Helm Charts (`packages/helm/`)
 

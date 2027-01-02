@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: paperless
+  namespace: paperless
+  labels:
+    app: paperless
+spec:
+  selector:
+    app: paperless
+  ports:
+    - name: web
+      port: 8000
+      targetPort: web
+      protocol: TCP

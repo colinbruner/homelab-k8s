@@ -1,0 +1,28 @@
+image:
+  repository: postgres
+  # Debian, not alpine: the image must run as a uid it has no account for.
+  tag: 17.12@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+
+database: paperless
+user: paperless
+
+secret:
+  name: paperless
+  passwordKey: db-password
+
+# The values the chart notes as proven on the UNAS.
+securityContext:
+  runAsUser: 977
+  runAsGroup: 988
+  fsGroup: 988
+
+storage:
+  size: 2Gi
+  storageClassName: nfs-csi
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 384Mi
